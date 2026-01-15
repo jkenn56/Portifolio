@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Blog Dashboard</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f4f4;
+            margin: 0;
+            padding: 0;
+        }
+        .dashboard-container {
+            display: flex;
+            height: 100vh;
+        }
+        .dashboard-sidebar {
+            width: 200px;
+            background: #8580ff;
+            color: #fff;
+            padding: 20px;
+        }
+        .dashboard-nav ul {
+            list-style: none;
+            padding: 0;
+        }
+        .dashboard-nav li {
+            margin-bottom: 10px;
+        }
+        .dashboard-nav a {
+            color: #fff;
+            text-decoration: none;
+            display: block;
+        }
+        .dashboard-nav .active a {
+            font-weight: bold;
+        }
+        .dashboard-content {
+            flex: 1;
+            padding: 20px;
+            background: #fff;
+            overflow-y: auto;
+        }
+        .dashboard-panel.hidden {
+            display: none;
+        }
+        .posts-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .posts-table th,
+        .posts-table td {
+            padding: 10px;
+            border: 1px solid #ddd;
+        }
+        .btn,
+        .btn-sm {
+            padding: 6px 12px;
+            background: #8580ff;
+            color: white;
+            border: none;
+            cursor: pointer;
+            text-align: center;
+            border-radius: 25px;
+        }
+        .btn-sm {
+            font-size: 0.8rem;
+            padding: 4px 8px;
+        }
+        .btn-danger {
+            background: #dc3545;
+            border-radius: 25px;
+        }
+        .btn-secondary {
+            background: #8580ff;
+            border-radius: 25px;
+        }
+        textarea {
+            width: 100%;
+            height: 100px;
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard-container">
+    <div class="dashboard-sidebar">
+        <h2>My Blog</h2>
+        <nav class="dashboard-nav">
+            <ul>
+                <li class="active"><a href="#" data-tab="posts">All Posts</a></li>
+                <li><a href="#" data-tab="create">Create Post</a></li>
+            </ul>
+        </nav>
+    </div>
+    <div class="dashboard-content">
+        <div id="posts-panel" class="dashboard-panel">
+            <h2>All Blog Posts</h2>
+            <div id="noPosts">No blog posts found.</div>
+            <table class="posts-table">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="postsTableBody"></tbody>
+            </table>
+        </div>
+
+        <div id="create-panel" class="dashboard-panel hidden">
+            <h2>Create a New Post</h2>
+            <form id="postForm">
+                <input type="text" id="postTitle" placeholder="Title" required /><br /><br />
+                <input type="date" id="postDate" required /><br /><br />
+                <input type="text" id="postCategory" placeholder="Category" required /><br /><br />
+                <textarea id="postContent" placeholder="Post content..." required></textarea><br /><br />
+                <button type="submit" class="btn">Save Post</button>
+                <button type="button" id="cancelButton" class="btn btn-secondary">Cancel</button>
+            </form>
+        </div>
+
+        <div id="view-panel" class="dashboard-panel hidden">
+            <h2 id="viewPostTitle">Post Title</h2>
+            <p><strong>Date:</strong> <span id="viewPostDate"></span></p>
+            <p><strong>Category:</strong> <span id="viewPostCategory"></span></p>
+            <p id="viewPostContent"></p>
+            <button id="backToPostsButton" class="btn btn-secondary">Back to Posts</button>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const postForm = document.getElementById("postForm");
+    const postsTableBody = document.getElementById("postsTableBody");
+    const noPosts = document.getElementById("noPosts");
+    const cancelButton = document.getElementById("cancelButton");
+
+    const getPosts = () => JSON.parse(localStorage.getItem("blogPosts")) || [];
+
+    const savePosts = (posts) => localStorage.setItem("blogPosts", JSON.stringify(posts));
+
+    const renderPosts = () => {
+        const posts = getPosts();
+        postsTableBody.innerHTML = "";
+
+        if (posts.length === 0) {
+            noPosts.classList.remove("hidden");
+            return;
+        } else {
+            noPosts.classList.add("hidden");
+        }
+
+        posts.forEach((post, index) => {
+            const row = document.createElement("tr");
+            row.innerHTML = `
+                <td>${post.title}</td>
+                <td>${post.date}</td>
+                <td>
+                    <button onclick="viewPost(${index})" class="btn btn-sm btn-secondary">View</button>
+                    <button onclick="deletePost(${index})" class="btn btn-sm btn-danger">Delete</button>
+                </td>
+            `;
+            postsTableBody.appendChild(row);
+        });
+    };
+
+    window.viewPost = (index) => {
+        const posts = getPosts();
+        const post = posts[index];
+        document.getElementById("viewPostTitle").textContent = post.title;
+        document.getElementById("viewPostDate").textContent = post.date;
+        document.getElementById("viewPostCategory").textContent = post.category;
+        document.getElementById("viewPostContent").textContent = post.content;
+        showPanel("view-panel");
+    };
+
+    window.deletePost = (index) => {
+        const posts = getPosts();
+        posts.splice(index, 1);
+        savePosts(posts);
+        renderPosts();
+    };
+
+    postForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const newPost = {
+            title: document.getElementById("postTitle").value,
+            date: document.getElementById("postDate").value,
+            category: document.getElementById("postCategory").value,
+            content: document.getElementById("postContent").value
+        };
+
+        const posts = getPosts();
+        posts.push(newPost);
+        savePosts(posts);
+        renderPosts();
+        showPanel("posts-panel");
+        postForm.reset();
+    });
+
+    cancelButton.addEventListener("click", () => {
+        postForm.reset();
+        showPanel("posts-panel");
+    });
+
+    const tabs = document.querySelectorAll(".dashboard-nav a");
+    tabs.forEach(tab => {
+        tab.addEventListener("click", (e) => {
+            e.preventDefault();
+            document.querySelector(".dashboard-nav .active").classList.remove("active");
+            tab.parentElement.classList.add("active");
+            showPanel(`${tab.dataset.tab}-panel`);
+        });
+    });
+
+    document.getElementById("backToPostsButton").addEventListener("click", () => showPanel("posts-panel"));
+
+    function showPanel(panelId) {
+        document.querySelectorAll(".dashboard-panel").forEach(p => p.classList.add("hidden"));
+        document.getElementById(panelId).classList.remove("hidden");
+    }
+
+    renderPosts();
+});
+</script>
+</body>
+</html>
